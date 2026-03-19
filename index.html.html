@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>寶可夢 3D 卡牌對戰</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #6dd5ed, #2193b0);
+            margin: 0;
+            overflow: hidden;
+            color: #333;
+        }
+
+        .game-container {
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 30px 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 90%;
+            max-width: 900px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        h1 {
+            color: #4a4a4a;
+            margin-bottom: 25px;
+            font-size: 2.5em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .game-info {
+            margin-bottom: 25px;
+            padding: 10px 20px;
+            background-color: #e0f7fa;
+            border-radius: 8px;
+            border-left: 5px solid #00bcd4;
+            color: #00796b;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .battlefield {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+
+        .card-area {
+            perspective: 1000px;
+            width: 220px;
+            height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .pokemon-card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s;
+            cursor: pointer;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+        }
+
+        .pokemon-card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 12px;
+            padding: 15px;
+            box-sizing: border-box;
+            background-color: #f8f8f8;
+            border: 3px solid #ccc;
+        }
+
+        .card-front {
+            transform: rotateY(0deg);
+            background: linear-gradient(to bottom right, #fff, #f0f0f0);
+            border-color: #00bcd4;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(45deg, #ff7e5f, #feb47b);
+            border-color: #ff7e5f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2em;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .card-back::before {
+            content: "Pokémon";
+        }
+
+        .pokemon-name {
+            font-size: 1.6em;
+            margin-bottom: 10px;
+            color: #3f51b5;
+            font-weight: bold;
+        }
+
+        .pokemon-image {
+            width: 150px;
+            height: 150px;
+            object-fit: contain;
+            margin-bottom: 10px;
+            image-rendering: pixelated;
+        }
+
+        .pokemon-hp {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #e91e63;
+        }
+
+        .opponent-card .card-front {
+            border-color: #f44336;
+        }
+
+        .vs-text {
+            font-size: 3em;
+            font-weight: bold;
+            color: #607d8b;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .reset-button {
+            padding: 12px 25px;
+            font-size: 1.2em;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            margin-top: 20px;
+        }
+
+        .reset-button:hover {
+            background-color: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .reset-button:active {
+            transform: translateY(0);
+        }
+
+        .game-over-win .game-info p {
+            color: #4CAF50;
+            border-color: #4CAF50;
+        }
+        
+        .game-over-lose .game-info p {
+            color: #f44336;
+            border-color: #f44336;
+        }
+
+        .player-card.disabled {
+            pointer-events: none;
+            opacity: 0.7;
+            filter: grayscale(50%);
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2em; }
+            .battlefield { flex-direction: column; gap: 25px; }
+            .vs-text { font-size: 2.5em; }
+            .card-area { width: 180px; height: 250px; }
+            .pokemon-image { width: 120px; height: 120px; }
+        }
+
+        @media (max-width: 480px) {
+            .game-container { padding: 20px; }
+            h1 { font-size: 1.8em; }
+            .card-area { width: 160px; height: 220px; }
+            .pokemon-name { font-size: 1.4em; }
+            .pokemon-image { width: 100px; height: 100px; }
+            .pokemon-hp { font-size: 1em; }
+            .reset-button { font-size: 1em; padding: 10px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>寶可夢 3D 卡牌對戰</h1>
+
+        <div id="game-info" class="game-info">
+            <p>點擊你的寶可夢卡牌發動攻擊！</p>
+        </div>
+
+        <div class="battlefield">
+            <div id="opponent-card-container" class="card-area opponent-area">
+                <div class="card opponent-card pokemon-card" data-pokemon-id="">
+                    <div class="card-inner">
+                        <div class="card-face card-back"></div>
+                        <div class="card-face card-front">
+                            <h2 class="pokemon-name">對手寶可夢</h2>
+                            <img src="https://via.placeholder.com/150" alt="對手寶可夢" class="pokemon-image">
+                            <p class="pokemon-hp">HP: ???</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vs-text">VS</div>
+
+            <div id="player-card-container" class="card-area player-area">
+                <div class="card player-card pokemon-card" data-pokemon-id="">
+                    <div class="card-inner">
+                        <div class="card-face card-back"></div>
+                        <div class="card-face card-front">
+                            <h2 class="pokemon-name">你的寶可夢</h2>
+                            <img src="https://via.placeholder.com/150" alt="你的寶可夢" class="pokemon-image">
+                            <p class="pokemon-hp">HP: ???</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button id="reset-button" class="reset-button">重新開始</button>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
